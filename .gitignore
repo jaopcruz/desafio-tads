@@ -1,0 +1,31 @@
+# Arquivos de Sistema Operacional/Ambiente
+.DS_Store  # macOS
+Thumbs.db  # Windows
+
+# Diretório do Ambiente Virtual (venv)
+# Este diretório contém todas as bibliotecas instaladas e deve ser ignorado.
+venv/
+.venv/
+
+# Arquivos de Cache do Python
+__pycache__/
+*.pyc
+*.pyd
+*.pyo
+.pytest_cache/
+
+# IDEs de Desenvolvimento Comuns
+.idea/             # JetBrains (PyCharm, IntelliJ)
+.vscode/           # Visual Studio Code
+*.sublime-project  # Sublime Text
+*.sublime-workspace
+
+# Logs e Dados de Teste
+*.log
+*.sqlite
+data/
+
+# VARIÁVEIS DE AMBIENTE E CREDENCIAIS (CRUCIAL!)
+# Este arquivo conterá o UPSTREAM_CLIENT_ID e outros segredos.
+.env
+.env.secret
