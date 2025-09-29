@@ -1,41 +1,88 @@
-## Como rodar o projeto
+# 🚀 Proxy Interno com Resiliência e Rate Limiting
 
-1. **Crie e ative um ambiente virtual (venv):**
+Serviço proxy para consumir a API [score.hsborges.dev](https://score.hsborges.dev) com:
 
-- **No Windows:**
-    ```sh
-    python -m venv venv
-    venv\Scripts\activate
-    ```
+- **Rate limit:** 1 req/s  
+- **Resiliência:** fila assíncrona, cache, circuit breaker  
+- **Abstração:** clientes internos não precisam lidar com credenciais externas  
 
-- **No Linux/Mac:**
-    ```sh
-    python3 -m venv venv
-    source venv/bin/activate
-    ```
+---
 
-2. **Instale as dependências:**
-   ```sh
-   pip install -r requirements.txt
-   ```
+## ⚡ Começando
 
-3. **Execute a aplicação:**
-   ```sh
-   uvicorn main:app --reload
-   ```
+### 1️⃣ Preparar Ambiente Virtual
 
-> Certifique-se de estar com o ambiente virtual ativado antes de instalar as dependências e rodar o servidor.
+| SO | Criar venv | Ativar venv |
+|----|------------|-------------|
+| Linux/macOS | `python3 -m venv venv` | `source venv/bin/activate` |
+| Windows | `python -m venv venv` | `venv\Scripts\activate` |
 
-## Decisões de Design e Padrões Utilizados
+---
 
-- **Estrutura em camadas:** O projeto segue uma separação clara entre camadas, como API (rotas), lógica de negócio (services) e acesso a dados (repositories), facilitando manutenção e testes.
-- **FastAPI:** Utilizado como framework principal para construção de APIs, aproveitando tipagem estática, validação automática e documentação interativa.
-- **Padrão Pydantic:** Modelos de dados são definidos com Pydantic, garantindo validação e serialização/deserialização consistente.
-- **Gerenciamento de dependências:** Uso de `requirements.txt` para controle de pacotes e ambientes reprodutíveis.
-- **Ambiente virtual:** Recomendação do uso de `venv` para isolar dependências do projeto.
-- **Boas práticas REST:** As rotas seguem convenções RESTful, tornando a API intuitiva e padronizada.
-- **Organização modular:** Cada funcionalidade é separada em arquivos e pastas específicas, promovendo clareza e escalabilidade.
-- **Execução com Uvicorn:** O servidor ASGI Uvicorn é utilizado para rodar a aplicação, aproveitando desempenho assíncrono.
+### 2️⃣ Instalar Dependências
 
-Essas decisões visam garantir código limpo, fácil manutenção, escalabilidade e aderência a padrões modernos de desenvolvimento Python.
+```bash
+pip install -r requirements.txt
+```
+
+---
+
+### 3️⃣ Configurar Client ID
+
+```bash
+export UPSTREAM_CLIENT_ID="SEU_CLIENT_ID_DA_EMPRESA"  
+# default: DEV_TEST_CLIENT_ID
+```
+---
+
+### 4️⃣ Executar
+
+```bash
+uvicorn main:app --reload
+```
+
+Acesse: [http://127.0.0.1:8000](http://127.0.0.1:8000)
+
+---
+
+## 🛠 Endpoints
+
+#### 1. `/proxy/score` – Principal
+- **Descrição:** Consulta score externo, gerenciando fila, cache e rate limit.  
+- **Método:** GET  
+- **Parâmetros:**  
+  - `client_id` (string)  
+  - `cpf` (string - apenas números)  
+- **Exemplo cURL:**  
+```bash
+curl "http://127.0.0.1:8000/proxy/score?client_id=ClienteInterno1&cpf=12345678900"
+```
+
+---
+
+## 🧩 Arquitetura & Resiliência
+
+### Padrões de Projeto
+
+- **Proxy:** abstrai o cliente e adiciona funcionalidades extras (cache, rate limit)  
+- **Adapter:** padroniza comunicação com o upstream  
+- **Command:** encapsula requisições na fila assíncrona  
+- **Circuit Breaker:** protege contra falhas recorrentes  
+
+### Estratégias de Resiliência
+
+| Requisito | Solução | Status |
+|-----------|--------|--------|
+| Picos | asyncio.Queue | ✅ |
+| Rate Limit | Scheduler com asyncio.sleep | ✅ |
+| Ajuste Dinâmico | Captura PenaltyException e aumenta espera | ❌ |
+| Caching | CacheService com TTL | ✅ |
+
+### Trade-offs
+
+- **Latência vs Throughput:** fila garante ~1 req/s, mas aumenta espera em picos  
+- **Timeout de Fila:** 15s para evitar bloqueios; retorna 503 se sobrecarga  
+- **Client ID:** abstraído para proteger credencial, mas falha se upstream exigir ID dinâmico
+
+---
 
